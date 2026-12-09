@@ -1,6 +1,6 @@
 # Editora de Artigos
 
-Tudo o que estiver na pasta `app/` e for enviado para a branch `main` é publicado automaticamente no VPS HostGator (GitHub Actions → SFTP), igual ao site drpauloreismetabolica.
+Tudo o que estiver na pasta `app/` e for enviado para a branch `main` é publicado automaticamente em editoradeartigos.com.br (GitHub Actions → SFTP do VPS HostGator), igual ao site drpauloreismetabolica.
 
 A publicação só envia e atualiza arquivos; nada é apagado no servidor.
 `config.php` nunca é enviado (fica só no servidor, com as senhas do banco e a chave de criptografia).
@@ -14,9 +14,7 @@ Segredos (os mesmos do repositório drpauloreismetabolica):
 - `FTP_PASSWORD`: senha desse usuário
 - `FTP_PORT` (opcional): padrão `22022`
 
-Variável (aba **Variables**):
-- `DEPLOY_DIR`: pasta pública da Editora no servidor, terminando com `/`
-  (ex.: `/var/www/editora.drpauloreismetabolica.com.br/public/`)
+A pasta do site no servidor (Apache) é `/var/www/editoradeartigos.com.br/public/`, fixa nos workflows.
 
 ## Primeira instalação
 

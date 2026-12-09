@@ -28,11 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Conferir configuração
-        env:
-          DIR: ${{ vars.DEPLOY_DIR }}
         run: |
-          test -n "$DIR" || { echo "Defina a variável DEPLOY_DIR (Settings → Secrets and variables → Actions → Variables)"; exit 1; }
-          case "$DIR" in */) ;; *) echo "DEPLOY_DIR precisa terminar com /"; exit 1;; esac
           test -n "$(ls -A app | grep -v '^.gitkeep$')" || { echo "Pasta app/ vazia"; exit 1; }
           test ! -f app/config.php || { echo "config.php não pode estar no repositório (contém senhas)"; exit 1; }
 
@@ -45,7 +41,7 @@ jobs:
           USER: ${{ secrets.FTP_USERNAME }}
           PASS: ${{ secrets.FTP_PASSWORD }}
           PORT: ${{ secrets.FTP_PORT || '22022' }}
-          DIR: ${{ vars.DEPLOY_DIR }}
+          DIR: /var/www/editoradeartigos.com.br/public/
           INSTALADOR: ${{ inputs.instalador && 'sim' || 'nao' }}
           REMOVER: ${{ inputs.remover_instalador && 'sim' || 'nao' }}
         run: |
