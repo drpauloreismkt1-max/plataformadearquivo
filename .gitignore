@@ -1,0 +1,9 @@
+# Nunca versionar segredos nem dados
+app/config.php
+*.env
+.env*
+editora_storage/
+*.sql
+*.sql.gz
+*.zip
+.DS_Store

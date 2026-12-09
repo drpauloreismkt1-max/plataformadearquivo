@@ -1,0 +1,31 @@
+name: Diagnóstico do servidor (só leitura)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar sshpass
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+      - name: Conferir PHP, MySQL e pasta do app (não altera nada)
+        env:
+          HOST: ${{ secrets.FTP_SERVER }}
+          USER: ${{ secrets.FTP_USERNAME }}
+          SSHPASS: ${{ secrets.FTP_PASSWORD }}
+          PORT: ${{ secrets.FTP_PORT || '22022' }}
+          DIR: ${{ vars.DEPLOY_DIR }}
+        run: |
+          sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p "$PORT" "$USER@$HOST" "DIR='$DIR' bash -s" <<'REMOTO'
+          echo "== sistema =="; grep PRETTY_NAME /etc/os-release
+          echo "== PHP (precisa 8.1+) =="; php -v 2>/dev/null | head -1 || echo "php não encontrado no PATH"
+          echo "== extensões PHP necessárias =="
+          for m in pdo_mysql openssl mbstring curl json; do php -m 2>/dev/null | grep -qi "^$m$" && echo "ok: $m" || echo "FALTA: $m"; done
+          echo "== MySQL/MariaDB =="; (mysql --version || mariadb --version) 2>/dev/null || echo "cliente mysql não encontrado"
+          echo "== servidor web =="
+          for s in nginx httpd apache2 lsws litespeed; do pgrep -x $s >/dev/null 2>&1 && echo "rodando: $s"; done
+          echo "== pasta de destino: $DIR =="
+          if [ -n "$DIR" ]; then ls -la "$DIR" 2>&1 | head -20; ls -ld "$(dirname "$DIR")" 2>&1; fi
+          echo "== disco =="; df -h "${DIR:-$HOME}" 2>/dev/null | tail -1
+          REMOTO

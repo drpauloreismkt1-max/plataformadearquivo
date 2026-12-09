@@ -1,0 +1,64 @@
+name: Publicar no servidor
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+    inputs:
+      instalador:
+        description: 'Enviar também o install.php (só na primeira instalação)'
+        type: boolean
+        default: false
+      remover_instalador:
+        description: 'Apagar o install.php do servidor (depois de instalar)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Conferir configuração
+        env:
+          DIR: ${{ vars.DEPLOY_DIR }}
+        run: |
+          test -n "$DIR" || { echo "Defina a variável DEPLOY_DIR (Settings → Secrets and variables → Actions → Variables)"; exit 1; }
+          case "$DIR" in */) ;; *) echo "DEPLOY_DIR precisa terminar com /"; exit 1;; esac
+          test -n "$(ls -A app | grep -v '^.gitkeep$')" || { echo "Pasta app/ vazia"; exit 1; }
+          test ! -f app/config.php || { echo "config.php não pode estar no repositório (contém senhas)"; exit 1; }
+
+      - name: Instalar lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Enviar para o VPS (HostGator) por SFTP
+        env:
+          HOST: ${{ secrets.FTP_SERVER }}
+          USER: ${{ secrets.FTP_USERNAME }}
+          PASS: ${{ secrets.FTP_PASSWORD }}
+          PORT: ${{ secrets.FTP_PORT || '22022' }}
+          DIR: ${{ vars.DEPLOY_DIR }}
+          INSTALADOR: ${{ inputs.instalador && 'sim' || 'nao' }}
+          REMOVER: ${{ inputs.remover_instalador && 'sim' || 'nao' }}
+        run: |
+          # Nunca envia config.php (fica só no servidor) nem o instalador, salvo pedido manual.
+          EXCL="--exclude-glob .gitkeep --exclude-glob config.php"
+          [ "$INSTALADOR" = "sim" ] || EXCL="$EXCL --exclude-glob install.php"
+          EXTRA=""
+          [ "$REMOVER" = "sim" ] && EXTRA="rm -f \"${DIR}install.php\";"
+          lftp -c "
+            set sftp:auto-confirm yes;
+            set net:timeout 20; set net:max-retries 2; set net:reconnect-interval-base 5;
+            open -u \"$USER\",\"$PASS\" -p $PORT sftp://$HOST;
+            mirror -R --verbose --no-perms --only-newer $EXCL app/ \"$DIR\";
+            $EXTRA
+            cls -l \"${DIR}index.html\"
+          "
