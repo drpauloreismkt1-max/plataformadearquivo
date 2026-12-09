@@ -7,3 +7,6 @@ editora_storage/
 *.sql.gz
 *.zip
 .DS_Store
+app/install.lock
+app/data/
+app/storage/

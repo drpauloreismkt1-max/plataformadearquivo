@@ -31,6 +31,7 @@ jobs:
         run: |
           test -n "$(ls -A app | grep -v '^.gitkeep$')" || { echo "Pasta app/ vazia"; exit 1; }
           test ! -f app/config.php || { echo "config.php não pode estar no repositório (contém senhas)"; exit 1; }
+          test -z "$(ls -A app/data app/storage 2>/dev/null)" || { echo "data/ e storage/ têm dados dos usuários e não podem ir para o repositório"; exit 1; }
 
       - name: Instalar lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
@@ -45,8 +46,8 @@ jobs:
           INSTALADOR: ${{ inputs.instalador && 'sim' || 'nao' }}
           REMOVER: ${{ inputs.remover_instalador && 'sim' || 'nao' }}
         run: |
-          # Nunca envia config.php (fica só no servidor) nem o instalador, salvo pedido manual.
-          EXCL="--exclude-glob .gitkeep --exclude-glob config.php"
+          # Nunca envia config.php nem toca nos dados dos usuários (data/, storage/); instalador só a pedido.
+          EXCL="--exclude-glob .gitkeep --exclude-glob config.php --exclude-glob install.lock --exclude data/ --exclude storage/"
           [ "$INSTALADOR" = "sim" ] || EXCL="$EXCL --exclude-glob install.php"
           EXTRA=""
           [ "$REMOVER" = "sim" ] && EXTRA="rm -f \"${DIR}install.php\";"
