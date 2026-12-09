@@ -8,10 +8,10 @@ A publicação só envia e atualiza arquivos; nada é apagado no servidor.
 
 ## Configuração (Settings → Secrets and variables → Actions)
 
-Segredos (os mesmos do repositório drpauloreismetabolica):
+Segredos (os mesmos nos dois repositórios):
 - `FTP_SERVER`: IP ou endereço do VPS
-- `FTP_USERNAME`: usuário SFTP dono do domínio/subdomínio da Editora
-- `FTP_PASSWORD`: senha desse usuário
+- `FTP_USERNAME`: `deploy` (usuário só de publicação; nunca `root`)
+- `DEPLOY_SSH_KEY`: chave SSH privada do usuário `deploy` (não há mais senha)
 - `FTP_PORT` (opcional): padrão `22022`
 
 A pasta do site no servidor (Apache) é `/var/www/editoradeartigos.com.br/public/`, fixa nos workflows.

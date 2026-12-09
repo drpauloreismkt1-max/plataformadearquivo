@@ -33,6 +33,16 @@ jobs:
           test ! -f app/config.php || { echo "config.php não pode estar no repositório (contém senhas)"; exit 1; }
           test -z "$(ls -A app/data app/storage 2>/dev/null)" || { echo "data/ e storage/ têm dados dos usuários e não podem ir para o repositório"; exit 1; }
 
+      - name: Preparar chave SSH (usuário deploy, sem senha)
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          USER: ${{ secrets.FTP_USERNAME }}
+        run: |
+          test -n "$KEY" || { echo "Segredo DEPLOY_SSH_KEY não cadastrado"; exit 1; }
+          test "$USER" != "root" || { echo "FTP_USERNAME não pode ser root (use deploy)"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+
       - name: Instalar lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
@@ -40,7 +50,6 @@ jobs:
         env:
           HOST: ${{ secrets.FTP_SERVER }}
           USER: ${{ secrets.FTP_USERNAME }}
-          PASS: ${{ secrets.FTP_PASSWORD }}
           PORT: ${{ secrets.FTP_PORT || '22022' }}
           DIR: /var/www/editoradeartigos.com.br/public/
           INSTALADOR: ${{ inputs.instalador && 'sim' || 'nao' }}
@@ -53,8 +62,9 @@ jobs:
           [ "$REMOVER" = "sim" ] && EXTRA="rm -f \"${DIR}install.php\";"
           lftp -c "
             set sftp:auto-confirm yes;
+            set sftp:connect-program 'ssh -a -x -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes';
             set net:timeout 20; set net:max-retries 2; set net:reconnect-interval-base 5;
-            open -u \"$USER\",\"$PASS\" -p $PORT sftp://$HOST;
+            open -u \"$USER\", -p $PORT sftp://$HOST;
             mirror -R --verbose --no-perms --only-newer $EXCL app/ \"$DIR\";
             $EXTRA
             cls -l \"${DIR}index.html\"

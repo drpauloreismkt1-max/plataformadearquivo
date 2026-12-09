@@ -7,17 +7,24 @@ jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
-      - name: Instalar sshpass
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+      - name: Preparar chave SSH (usuário deploy, sem senha)
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          USER: ${{ secrets.FTP_USERNAME }}
+        run: |
+          test -n "$KEY" || { echo "Segredo DEPLOY_SSH_KEY não cadastrado"; exit 1; }
+          test "$USER" != "root" || { echo "FTP_USERNAME não pode ser root (use deploy)"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+
       - name: Conferir PHP, MySQL e pasta do app (não altera nada)
         env:
           HOST: ${{ secrets.FTP_SERVER }}
           USER: ${{ secrets.FTP_USERNAME }}
-          SSHPASS: ${{ secrets.FTP_PASSWORD }}
           PORT: ${{ secrets.FTP_PORT || '22022' }}
           DIR: /var/www/editoradeartigos.com.br/public/
         run: |
-          sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p "$PORT" "$USER@$HOST" "DIR='$DIR' bash -s" <<'REMOTO'
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p "$PORT" "$USER@$HOST" "DIR='$DIR' bash -s" <<'REMOTO'
           echo "== sistema =="; grep PRETTY_NAME /etc/os-release
           echo "== PHP (precisa 8.1+) =="; php -v 2>/dev/null | head -1 || echo "php não encontrado no PATH"
           echo "== extensões PHP necessárias =="
