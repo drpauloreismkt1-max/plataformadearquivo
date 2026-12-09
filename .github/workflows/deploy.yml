@@ -41,7 +41,13 @@ jobs:
           test -n "$KEY" || { echo "Segredo DEPLOY_SSH_KEY não cadastrado"; exit 1; }
           test "$USER" != "root" || { echo "FTP_USERNAME não pode ser root (use deploy)"; exit 1; }
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          # Limpa quebras de linha do Windows e espaços colados por engano
+          printf '%s\n' "$KEY" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          grep -q 'BEGIN OPENSSH PRIVATE KEY' ~/.ssh/deploy || { echo "DEPLOY_SSH_KEY não parece uma chave privada: copie desde -----BEGIN OPENSSH PRIVATE KEY----- até -----END OPENSSH PRIVATE KEY-----"; exit 1; }
+          grep -q 'END OPENSSH PRIVATE KEY' ~/.ssh/deploy || { echo "DEPLOY_SSH_KEY está incompleta: falta a linha -----END OPENSSH PRIVATE KEY-----"; exit 1; }
+          ssh-keygen -y -f ~/.ssh/deploy > /dev/null || { echo "DEPLOY_SSH_KEY inválida (cópia corrompida). Gere de novo e copie o bloco inteiro."; exit 1; }
+          echo "Chave SSH válida"
 
       - name: Instalar lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
