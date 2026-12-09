@@ -18,6 +18,9 @@ jobs:
           # Limpa quebras de linha do Windows e espaços colados por engano
           printf '%s\n' "$KEY" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
+          # Também aceita a chave em uma linha só (base64 -w0 /root/deploy_key)
+          if ! grep -q 'BEGIN OPENSSH PRIVATE KEY' ~/.ssh/deploy && tr -d ' \n' < ~/.ssh/deploy | base64 -d > ~/.ssh/deploy.b64 2>/dev/null && grep -q 'BEGIN OPENSSH PRIVATE KEY' ~/.ssh/deploy.b64; then mv ~/.ssh/deploy.b64 ~/.ssh/deploy; chmod 600 ~/.ssh/deploy; fi
+          grep -q '^ssh-' ~/.ssh/deploy && { echo "DEPLOY_SSH_KEY contém a chave PÚBLICA (ssh-ed25519 ...). Cadastre a PRIVADA: cat /root/deploy_key"; exit 1; }
           grep -q 'BEGIN OPENSSH PRIVATE KEY' ~/.ssh/deploy || { echo "DEPLOY_SSH_KEY não parece uma chave privada: copie desde -----BEGIN OPENSSH PRIVATE KEY----- até -----END OPENSSH PRIVATE KEY-----"; exit 1; }
           grep -q 'END OPENSSH PRIVATE KEY' ~/.ssh/deploy || { echo "DEPLOY_SSH_KEY está incompleta: falta a linha -----END OPENSSH PRIVATE KEY-----"; exit 1; }
           ssh-keygen -y -f ~/.ssh/deploy > /dev/null || { echo "DEPLOY_SSH_KEY inválida (cópia corrompida). Gere de novo e copie o bloco inteiro."; exit 1; }
